@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Times Tables Safari Quest</title>
+<style>
+    body {
+        font-family: "Comic Sans MS", sans-serif;
+        background: #f7f3d0;
+        text-align: center;
+        padding: 20px;
+    }
+    #gameBox {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        width: 80%;
+        margin: auto;
+        box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    }
+    .animal {
+        font-size: 80px;
+    }
+    #question {
+        font-size: 32px;
+        margin: 20px 0;
+    }
+    #feedback {
+        font-size: 24px;
+        margin: 10px;
+        height: 30px;
+    }
+    #scoreBox {
+        font-size: 20px;
+        margin-top: 10px;
+    }
+    #levelBox {
+        font-size: 22px;
+        margin-top: 10px;
+        font-weight: bold;
+    }
+    button {
+        padding: 10px 20px;
+        font-size: 20px;
+        border-radius: 10px;
+        border: none;
+        background: #ffcf4a;
+        cursor: pointer;
+    }
+    button:hover {
+        background: #ffb300;
+    }
+    #leaderboard {
+        margin-top: 20px;
+        font-size: 20px;
+    }
+</style>
+</head>
+
+<body>
+
+<div id="gameBox">
+    <div id="tutorial">
+        <h2>🦁 Welcome to Times Tables Safari Quest!</h2>
+        <p>You’re going on an adventure through the animal kingdom.</p>
+        <p>Each animal will give you a multiplication challenge.</p>
+        <p>Get answers right to earn stars ⭐ and level up!</p>
+        <p>Try to get the highest score and make the leaderboard.</p>
+        <button onclick="startGame()">Start Safari</button>
+    </div>
+
+    <div id="game" style="display:none;">
+        <div id="levelBox"></div>
+        <div class="animal" id="animalIcon">🦊</div>
+        <div id="question"></div>
+
+        <input id="answerInput" type="number" style="font-size:24px; padding:5px;">
+        <br><br>
+        <button onclick="submitAnswer()">Submit</button>
+
+        <div id="feedback"></div>
+        <div id="scoreBox"></div>
+    </div>
+
+    <div id="leaderboard" style="display:none;">
+        <h2>🏆 Safari Leaderboard</h2>
+        <ol id="leaderList"></ol>
+        <button onclick="restartGame()">Play Again</button>
+    </div>
+</div>
+
+<!-- SOUND EFFECTS -->
+<audio id="correctSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+<audio id="wrongSound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+<audio id="levelSound" src="https://actions.google.com/sounds/v1/cartoon/slide_whistle_to_drum_hit.ogg"></audio>
+
+<script>
+    const animals = ["🦁", "🐵", "🦊", "🐼", "🐸", "🐯", "🦉", "🐢", "🐨", "🦒"];
+    let level = 1;
+    let score = 0;
+    let streak = 0;
+    let num1, num2;
+
+    function startGame() {
+        document.getElementById("tutorial").style.display = "none";
+        document.getElementById("game").style.display = "block";
+        updateLevelText();
+        newQuestion();
+    }
+
+    function updateLevelText() {
+        document.getElementById("levelBox").innerHTML = "Safari Level: " + level;
+    }
+
+    function newQuestion() {
+        document.getElementById("feedback").innerHTML = "";
+
+        let max = 5 + level * 2;
+        if (max > 12) max = 12;
+
+        num1 = Math.floor(Math.random() * max) + 1;
+        num2 = Math.floor(Math.random() * max) + 1;
+
+        document.getElementById("animalIcon").innerHTML =
+            animals[Math.floor(Math.random() * animals.length)];
+
+        document.getElementById("question").innerHTML =
+            `What is ${num1} × ${num2}?`;
+
+        document.getElementById("answerInput").value = "";
+        document.getElementById("answerInput").focus();
+
+        document.getElementById("scoreBox").innerHTML =
+            `⭐ Stars: ${score}`;
+    }
+
+    function submitAnswer() {
+        const answer = parseInt(document.getElementById("answerInput").value);
+
+        if (answer === num1 * num2) {
+            score++;
+            streak++;
+            document.getElementById("feedback").style.color = "green";
+            document.getElementById("feedback").innerHTML =
+                "Great job! 🐾";
+            document.getElementById("correctSound").play();
+
+            if (streak >= 5) {
+                level++;
+                streak = 0;
+                updateLevelText();
+                document.getElementById("feedback").innerHTML =
+                    "Level Up! 🎉 The animals cheer for you!";
+                document.getElementById("levelSound").play();
+            }
+        } else {
+            streak = 0;
+            document.getElementById("feedback").style.color = "red";
+            document.getElementById("feedback").innerHTML =
+                `Oops! The correct answer was ${num1 * num2}.`;
+            document.getElementById("wrongSound").play();
+
+            endGame();
+            return;
+        }
+
+        newQuestion();
+    }
+
+    function endGame() {
+        document.getElementById("game").style.display = "none";
+        saveScore(score);
+        showLeaderboard();
+    }
+
+    function saveScore(score) {
+        let scores = JSON.parse(localStorage.getItem("safariScores")) || [];
+        scores.push(score);
+        scores.sort((a, b) => b - a);
+        scores = scores.slice(0, 10);
+        localStorage.setItem("safariScores", JSON.stringify(scores));
+    }
+
+    function showLeaderboard() {
+        document.getElementById("leaderboard").style.display = "block";
+        let scores = JSON.parse(localStorage.getItem("safariScores")) || [];
+        let list = document.getElementById("leaderList");
+        list.innerHTML = "";
+        scores.forEach(s => {
+            let li = document.createElement("li");
+            li.textContent = s + " stars";
+            list.appendChild(li);
+        });
+    }
+
+    function restartGame() {
+        level = 1;
+        score = 0;
+        streak = 0;
+        document.getElementById("leaderboard").style.display = "none";
+        document.getElementById("tutorial").style.display = "block";
+    }
+</script>
+
+</body>
+</html>
